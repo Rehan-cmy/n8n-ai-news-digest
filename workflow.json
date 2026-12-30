@@ -1,0 +1,134 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "fa1aab62-5e4f-43ff-9c02-7028a38c151e",
+      "name": "Daily 8 AM",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "url": "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml",
+        "options": {}
+      },
+      "id": "ee721b83-f8aa-42ec-a91b-9dce0424dc3b",
+      "name": "RSS Read",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [224, 0]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.pubDate }}",
+              "rightValue": "={{ $now.minus({ hours: 24 }).toISO() }}",
+              "operator": {
+                "type": "dateTime",
+                "operation": "after"
+              }
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "61dc55a4-7dd6-49dc-9e66-f5e48d9d8493",
+      "name": "Last 24 Hours",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [448, 0]
+    },
+    {
+      "parameters": {
+        "sortFieldsUi": {
+          "sortField": [
+            {
+              "fieldName": "pubDate",
+              "order": "descending"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "32665d25-59c9-4f07-9c0e-9296bae8c2a8",
+      "name": "Newest First",
+      "type": "n8n-nodes-base.sort",
+      "typeVersion": 1,
+      "position": [672, 0]
+    },
+    {
+      "parameters": {
+        "maxItems": 10
+      },
+      "id": "6eb525de-ad66-4379-be0c-f33ed039b688",
+      "name": "Limit",
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [896, 0]
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "id": "1a40b996-793a-4624-a940-66caa2e81b49",
+      "name": "Aggregate",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [1120, 0]
+    },
+    {
+      "parameters": {
+        "sendTo": "your-email@example.com",
+        "subject": "=🤖 Your AI News for {{ $now.setZone('Asia/Kolkata').toFormat('dd MMM yyyy') }}",
+        "message": "={{ '<div style=\"margin:0;padding:0;background-color:#eef2ff\"><table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background-color:#eef2ff\"><tr><td align=\"center\" style=\"padding:16px 10px\"><table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"max-width:600px;font-family:Arial,Helvetica,sans-serif\"><tr><td bgcolor=\"#6d28d9\" style=\"background-color:#6d28d9;background-image:linear-gradient(135deg,#6d28d9,#ec4899);border-radius:16px;padding:28px 24px;color:#ffffff\"><h1 style=\"margin:0;font-size:28px;line-height:34px;color:#ffffff\">Good morning! ☀️</h1><p style=\"margin:8px 0 0;font-size:16px;line-height:22px;color:#ffffff\">' + $json.data.length + (($json.data.length === 1) ? ' AI story' : ' AI stories') + ' from the last 24 hours</p><p style=\"margin:4px 0 0;font-size:13px;color:#fce7f3\">' + $now.setZone('Asia/Kolkata').toFormat('cccc, dd MMM yyyy') + '</p></td></tr>' + $json.data.map(i => ({t: String(i.title || '').replace(/&/g, '&amp;').replace(/</g, '&lt;'), l: i.link, d: DateTime.fromISO(String(i.isoDate || i.pubDate)).setZone('Asia/Kolkata').toFormat('dd MMM yyyy, HH:mm'), p: String(i.summary || i.contentSnippet || '').split(' [&#8230;]').join('…').slice(0, 200).replace(/&/g, '&amp;').replace(/</g, '&lt;'), m: String(i.content || '').match(/<img[^>]+src=\"([^\"]+)\"/)})).map((o, n) => '<tr><td style=\"padding:16px 0 0\"><table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background-color:#ffffff;border-radius:16px;border:1px solid #e0e7ff\"><tr><td style=\"padding:16px\">' + (n === 0 ? '<p style=\"margin:0 0 12px\"><span style=\"display:inline-block;background-color:#f97316;color:#ffffff;font-size:12px;font-weight:bold;padding:5px 12px;border-radius:999px\">🔥 Top Story</span></p>' : '') + (o.m ? '<img src=\"' + o.m[1].replace(/&#038;|&amp;/g, '&') + '\" width=\"552\" alt=\"\" style=\"display:block;width:100%;height:auto;border-radius:12px;margin:0 0 14px\">' : '') + '<a href=\"' + o.l + '\" style=\"font-size:20px;line-height:26px;font-weight:bold;color:#1e1b4b;text-decoration:none\">' + o.t + '</a><p style=\"margin:8px 0 0;font-size:12px;color:#7c3aed\">📅 ' + o.d + ' IST</p><p style=\"margin:10px 0 16px;font-size:15px;line-height:22px;color:#4b5563\">' + o.p + '</p><a href=\"' + o.l + '\" style=\"display:inline-block;background-color:#6d28d9;color:#ffffff;font-size:14px;font-weight:bold;text-decoration:none;padding:11px 20px;border-radius:999px\">Read more →</a></td></tr></table></td></tr>').join('') + '<tr><td align=\"center\" style=\"padding:20px 10px 8px;font-size:13px;line-height:19px;color:#6b7280\">That&#39;s all for today. Have a brilliant day! 🚀<br>Stories from The Verge.</td></tr></table></td></tr></table></div>' }}",
+        "options": {}
+      },
+      "id": "75e261ef-04c4-4800-b97f-4bf0374179e9",
+      "name": "Send Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.3,
+      "position": [1344, 0]
+    }
+  ],
+  "connections": {
+    "Daily 8 AM": {
+      "main": [[{ "node": "RSS Read", "type": "main", "index": 0 }]]
+    },
+    "RSS Read": {
+      "main": [[{ "node": "Last 24 Hours", "type": "main", "index": 0 }]]
+    },
+    "Last 24 Hours": {
+      "main": [[{ "node": "Newest First", "type": "main", "index": 0 }]]
+    },
+    "Newest First": {
+      "main": [[{ "node": "Limit", "type": "main", "index": 0 }]]
+    },
+    "Limit": {
+      "main": [[{ "node": "Aggregate", "type": "main", "index": 0 }]]
+    },
+    "Aggregate": {
+      "main": [[{ "node": "Send Email", "type": "main", "index": 0 }]]
+    }
+  },
+  "pinData": {}
+}
